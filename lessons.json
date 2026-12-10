@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "count": 64,
+  "count": 66,
   "kinds": [
     "踩过的坑",
     "好做法"
@@ -732,6 +732,44 @@
       ],
       "unverified": null,
       "notes": "相关条目：check-light-dark-narrow（多尺寸双主题检查）、component-padding-loses-to-button-reset（根容器重置选择器的优先级问题；也可以在根重置上用 `:where(.my-plugin-root) button` 保持零特异性，避免吞掉组件类的内边距）。"
+    },
+    {
+      "id": "corner-shape-round-for-circles",
+      "title": "做圆形图标、状态点或胶囊开关时加上 corner-shape: round，否则 0.2.3+ 宿主会改成圆角八边形",
+      "kind": "踩过的坑",
+      "category": "界面与体验",
+      "status": "有效",
+      "host_version": "0.2.3-alpha.2",
+      "verified": "2026-12-10",
+      "source": "构建 dsh-ui 开源组件库并迁移实测「顺带私教」与「AI 分身工作台」时发现",
+      "superseded_by": null,
+      "when": "在界面 CSS 里写了 `border-radius: 50%` 或 `border-radius: 999px` 的圆形状态灯、圆形按钮或胶囊开关，在浏览器静态原型里是正圆或平滑胶囊，装进 DeepSeek Harness 0.2.3+ 桌面端后边缘发方、变成超椭圆圆角八边形。",
+      "do": "在所有需要保持正圆或标准胶囊外观的规则里，显式加上一行 `corner-shape: round;`（放在 `border-radius` 后面）：\n\n```css\n.my-plugin-dot {\n  width: 8px;\n  height: 8px;\n  border-radius: 50%;\n  corner-shape: round;\n}\n```\n\n如果使用了 `@oxmumu3/dsh-ui` 的 `dsh-ui check` 自检命令，会在打包前自动扫出所有漏写 `corner-shape: round;` 的正圆/胶囊规则。",
+      "evidence": [
+        "宿主代码：宿主 `@deepseek-ai/dsh-client-ui-theme` 的 `src/styles/corner-shape.css` 在 `@supports (corner-shape: superellipse(1.5))` 内对 `*, *::before, *::after` 全局应用 `corner-shape: superellipse(1.5)`，并注释说明无上限圆角（`50%`、`100%`、`999px`）必须由组件自带样式声明 `corner-shape: round` 才能不被拉成超椭圆。",
+        "本人实测：2026-12-10 对 `@oxmumu3/dsh-incidental-learn` 0.2.5 与 `@oxmumu3/dsh-agent-twin` 0.6.7 执行 `dsh-ui check` 时共定位到 21 处缺失该声明的圆形/胶囊样式，补齐 `corner-shape: round;` 后在 Chromium（开启 `superellipse(1.5)`）实测正圆恢复、静态扫描清零。"
+      ],
+      "unverified": null,
+      "notes": null
+    },
+    {
+      "id": "dsh-ui-source-copy-primitives",
+      "title": "做带界面的插件时，优先从 dsh-ui 按需拷贝带插件前缀的原语和令牌映射，少从零手写样式",
+      "kind": "好做法",
+      "category": "界面与体验",
+      "status": "有效",
+      "host_version": "0.2.3-alpha.2",
+      "verified": "2026-12-10",
+      "source": "「顺带私教」0.2.5 与「AI 分身工作台」0.6.7 真机迁移验证",
+      "superseded_by": null,
+      "when": "准备给 DSH 插件写主面板、右侧栏检查器、settings 设置行或对话尾部动作卡片，不想踩私有宿主包崩溃、深色模式发白、右侧分屏被 `@media` 挤坏以及圆角变形等坑。",
+      "do": "1. 进创造模式前贴这句让模型先看速查规范：先读 `https://raw.githubusercontent.com/oxmumu3/dsh-ui/main/QUICK-UI.md`（约 8 KB），只使用里面映射好的 `--dsw-alias-*` 令牌与宿主共享 `React`，不打包第二份框架。\n2. 自己动手开发或用 CLI 时，只把需要的原语源码和令牌映射表拷进自己的插件目录，并改写成自己插件的类名前缀，保持零外部运行时依赖：\n\n```bash\nnpx github:oxmumu3/dsh-ui init --prefix myp --flavor react\nnpx github:oxmumu3/dsh-ui add panel-shell topbar button list-row dialog --prefix myp\nnpx github:oxmumu3/dsh-ui check ./my-plugin\n```\n\n3. 打包前跑一遍 `dsh-ui check`，核对没有私包 `require`、没有规则内裸写色值、没有窗口 `@media` 宽查询、且圆形控件带 `corner-shape: round;`。",
+      "evidence": [
+        "公开仓库：`oxmumu3/dsh-ui` v1.0.0（MIT）提供了覆盖 20 个工作台与 AI 原语的双端（Host React `require('react')` 与零依赖 DOM）拷贝源码、4 套 DSH 槽位模板以及与宿主 `design-platform.css` 对齐的 `--dsw-alias-*` 映射表。",
+        "本人实测：2026-12-10 按其中检查清单整改 `@oxmumu3/dsh-incidental-learn` 0.2.5（10 项清零，16 项单测通过）与 `@oxmumu3/dsh-agent-twin` 0.6.7（补齐 `body[data-ds-dark-theme]`、清除裸色、`@container` 分屏与圆角保护，30 项清零，18 项单测通过）。"
+      ],
+      "unverified": null,
+      "notes": "配合 `no-host-ui-packages.md` 与 `theme-tokens-only.md` 一起看，定位边界：本库只提供可拷贝进插件源码的原生原语和自检脚手架，不作为需要外网加载的运行期依赖。"
     },
     {
       "id": "first-open-not-blank",

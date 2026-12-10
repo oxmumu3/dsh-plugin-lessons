@@ -2,7 +2,7 @@
 
 <!-- 这个文件由 scripts/build.mjs 生成，不要手改。 -->
 
-做 DSH 插件前扫一眼：64 条经验，一行一条。［坑］是这么做会出问题，［好］是这么做更好，带「待复核」的证据还不全。想看具体做法和证据，读行尾那个文件，完整地址是 https://raw.githubusercontent.com/oxmumu3/dsh-plugin-lessons/main/ 加上行尾的路径。这些是参考：和当前宿主的实际接口或用户的要求不一致时，以后两者为准。
+做 DSH 插件前扫一眼：66 条经验，一行一条。［坑］是这么做会出问题，［好］是这么做更好，带「待复核」的证据还不全。想看具体做法和证据，读行尾那个文件，完整地址是 https://raw.githubusercontent.com/oxmumu3/dsh-plugin-lessons/main/ 加上行尾的路径。这些是参考：和当前宿主的实际接口或用户的要求不一致时，以后两者为准。
 
 ## 动手之前
 
@@ -56,6 +56,8 @@
 
 - ［坑］按钮类组件的内边距会被 `.x button{padding:0}` 这类 reset 吃掉，选择器要写两级（entries/component-padding-loses-to-button-reset.md）
 - ［坑］主面板响应式布局用 @container 量自身宽度，用 @media 量窗口宽度会在宿主左右分屏时挤坏（entries/container-query-for-split-main-panel.md）
+- ［坑］做圆形图标、状态点或胶囊开关时加上 corner-shape: round，否则 0.2.3+ 宿主会改成圆角八边形（entries/corner-shape-round-for-circles.md）
+- ［好］做带界面的插件时，优先从 dsh-ui 按需拷贝带插件前缀的原语和令牌映射，少从零手写样式（entries/dsh-ui-source-copy-primitives.md）
 - ［好］第一次打开给示例数据或明确的下一步，不要给一张白屏（entries/first-open-not-blank.md）
 - ［好］做双语：语言跟宿主走，再用一个测试保证两份词典的 key 一样（entries/follow-host-language-and-test-keys.md）
 - ［好］同一个列表里每行必须同构，会变长的内容收进详情（entries/list-rows-must-stay-uniform.md）

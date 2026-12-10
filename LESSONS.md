@@ -2,7 +2,7 @@
 
 <!-- 这个文件由 scripts/build.mjs 生成，不要手改；要改就改 entries/ 里对应的条目。 -->
 
-下面是社区整理的 64 条做 DSH 插件的经验，有踩过的坑（这么做会出问题），也有好做法（公开插件或官方这么做）。每条都标了核对时的宿主版本。它们是参考，不是规定：宿主会升级，条目会过期。和当前宿主的实际接口（用 cordis_inspect 查到的）或用户的要求不一致时，以后两者为准。标了「待复核」的条目证据还不全，用之前先自己验证。
+下面是社区整理的 66 条做 DSH 插件的经验，有踩过的坑（这么做会出问题），也有好做法（公开插件或官方这么做）。每条都标了核对时的宿主版本。它们是参考，不是规定：宿主会升级，条目会过期。和当前宿主的实际接口（用 cordis_inspect 查到的）或用户的要求不一致时，以后两者为准。标了「待复核」的条目证据还不全，用之前先自己验证。
 
 ## 动手之前
 
@@ -584,6 +584,46 @@ reset 写成 `.x button{padding:0}` 时，它的特异性是 0,1,1；单类选�
 ```
 
 交付前除了看 1440px 全宽和 390px 窄窗口，还要专门看一眼 680px 左右的分屏宽度。
+
+### 做圆形图标、状态点或胶囊开关时加上 corner-shape: round，否则 0.2.3+ 宿主会改成圆角八边形
+
+类型：踩过的坑　宿主版本：0.2.3-alpha.2　最近核对：2026-12-10　条目：entries/corner-shape-round-for-circles.md
+
+**什么情况下会遇到：** 在界面 CSS 里写了 `border-radius: 50%` 或 `border-radius: 999px` 的圆形状态灯、圆形按钮或胶囊开关，在浏览器静态原型里是正圆或平滑胶囊，装进 DeepSeek Harness 0.2.3+ 桌面端后边缘发方、变成超椭圆圆角八边形。
+
+**该怎么做：**
+
+在所有需要保持正圆或标准胶囊外观的规则里，显式加上一行 `corner-shape: round;`（放在 `border-radius` 后面）：
+
+```css
+.my-plugin-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  corner-shape: round;
+}
+```
+
+如果使用了 `@oxmumu3/dsh-ui` 的 `dsh-ui check` 自检命令，会在打包前自动扫出所有漏写 `corner-shape: round;` 的正圆/胶囊规则。
+
+### 做带界面的插件时，优先从 dsh-ui 按需拷贝带插件前缀的原语和令牌映射，少从零手写样式
+
+类型：好做法　宿主版本：0.2.3-alpha.2　最近核对：2026-12-10　条目：entries/dsh-ui-source-copy-primitives.md
+
+**什么情况下会遇到：** 准备给 DSH 插件写主面板、右侧栏检查器、settings 设置行或对话尾部动作卡片，不想踩私有宿主包崩溃、深色模式发白、右侧分屏被 `@media` 挤坏以及圆角变形等坑。
+
+**该怎么做：**
+
+1. 进创造模式前贴这句让模型先看速查规范：先读 `https://raw.githubusercontent.com/oxmumu3/dsh-ui/main/QUICK-UI.md`（约 8 KB），只使用里面映射好的 `--dsw-alias-*` 令牌与宿主共享 `React`，不打包第二份框架。
+2. 自己动手开发或用 CLI 时，只把需要的原语源码和令牌映射表拷进自己的插件目录，并改写成自己插件的类名前缀，保持零外部运行时依赖：
+
+```bash
+npx github:oxmumu3/dsh-ui init --prefix myp --flavor react
+npx github:oxmumu3/dsh-ui add panel-shell topbar button list-row dialog --prefix myp
+npx github:oxmumu3/dsh-ui check ./my-plugin
+```
+
+3. 打包前跑一遍 `dsh-ui check`，核对没有私包 `require`、没有规则内裸写色值、没有窗口 `@media` 宽查询、且圆形控件带 `corner-shape: round;`。
 
 ### 第一次打开给示例数据或明确的下一步，不要给一张白屏
 
