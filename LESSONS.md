@@ -2,7 +2,7 @@
 
 <!-- 这个文件由 scripts/build.mjs 生成，不要手改；要改就改 entries/ 里对应的条目。 -->
 
-下面是社区整理的 66 条做 DSH 插件的经验，有踩过的坑（这么做会出问题），也有好做法（公开插件或官方这么做）。每条都标了核对时的宿主版本。它们是参考，不是规定：宿主会升级，条目会过期。和当前宿主的实际接口（用 cordis_inspect 查到的）或用户的要求不一致时，以后两者为准。标了「待复核」的条目证据还不全，用之前先自己验证。
+下面是社区整理的 67 条做 DSH 插件的经验，有踩过的坑（这么做会出问题），也有好做法（公开插件或官方这么做）。每条都标了核对时的宿主版本。它们是参考，不是规定：宿主会升级，条目会过期。和当前宿主的实际接口（用 cordis_inspect 查到的）或用户的要求不一致时，以后两者为准。标了「待复核」的条目证据还不全，用之前先自己验证。
 
 ## 动手之前
 
@@ -606,24 +606,19 @@ reset 写成 `.x button{padding:0}` 时，它的特异性是 0,1,1；单类选�
 
 如果使用了 `@oxmumu3/dsh-ui` 的 `dsh-ui check` 自检命令，会在打包前自动扫出所有漏写 `corner-shape: round;` 的正圆/胶囊规则。
 
-### 做带界面的插件时，优先从 dsh-ui 按需拷贝带插件前缀的原语和令牌映射，少从零手写样式
+### 写界面先查槽位，按需接入 dsh-ui 2.5.0 的原语、两份样式和插件前缀
 
-类型：好做法　宿主版本：0.2.3-alpha.2　最近核对：2026-12-10　条目：entries/dsh-ui-source-copy-primitives.md
+类型：好做法　宿主版本：与版本无关　最近核对：2026-12-12　条目：entries/dsh-ui-source-copy-primitives.md
 
-**什么情况下会遇到：** 准备给 DSH 插件写主面板、右侧栏检查器、settings 设置行或对话尾部动作卡片，不想踩私有宿主包崩溃、深色模式发白、右侧分屏被 `@media` 挤坏以及圆角变形等坑。
+**什么情况下会遇到：** 在创造模式里新做或修改带界面的 DSH 插件，想沿用宿主主题和字号。只有后台工具的插件用不到这一步。
 
 **该怎么做：**
 
-1. 进创造模式前贴这句让模型先看速查规范：先读 `https://raw.githubusercontent.com/oxmumu3/dsh-ui/main/QUICK-UI.md`（约 8 KB），只使用里面映射好的 `--dsw-alias-*` 令牌与宿主共享 `React`，不打包第二份框架。
-2. 自己动手开发或用 CLI 时，只把需要的原语源码和令牌映射表拷进自己的插件目录，并改写成自己插件的类名前缀，保持零外部运行时依赖：
+先用当前宿主的 inspect 核对真实槽位和注册方式。主面板 main 看独立滚动，右栏 sidebar.right.pane.tab 核对分派和 300–480px，行动卡 actionCards 核对授权与回执，设置区 settings.section 核对保存失败和重开读回。遇到其他槽位，按宿主契约选原语。
 
-```bash
-npx github:oxmumu3/dsh-ui init --prefix myp --flavor react
-npx github:oxmumu3/dsh-ui add panel-shell topbar button list-row dialog --prefix myp
-npx github:oxmumu3/dsh-ui check ./my-plugin
-```
-
-3. 打包前跑一遍 `dsh-ui check`，核对没有私包 `require`、没有规则内裸写色值、没有窗口 `@media` 宽查询、且圆形控件带 `corner-shape: round;`。
+- 创造会话中如果能看到 `finder_creator_ui`，已有 DSH 清单的新界面可由 Agent 调用 `{"action":"prepare","pluginDirectory":"reader","slot":"sidebar.right.pane.tab","components":["list-row","button"]}`。把 reader 换成实际工作区相对目录。已有界面先用 check，遇到不同内容保留本地修改。
+- 没有这个工具时，可在已授权且本地已有 2.5.0 的开发环境用 `npx --no-install dsh-ui add list-row button --dir ./reader --prefix reader --flavor react --dry-run` 预览，核对变更后去掉末尾的 `--dry-run`。纯 DOM 用 dom。缺少依赖或权限时说明缺项。
+- 按 `src-ui/index.js` 实际导出调用工厂。在 `window.__ModuleLoader__.load` 工厂内用 `require("react")` 取得共享 React，传给 React 工厂。DOM 工厂直接收参数。把前缀对应的 tokens 和 ui 两份 CSS 都接入构建，挂同前缀的 root 类，保留 MIT 许可。不要打入第二份 React 或导入私有宿主 UI 包。
 
 ### 第一次打开给示例数据或明确的下一步，不要给一张白屏
 
@@ -927,6 +922,19 @@ iframe 里的文档拿不到宿主的主题变量，不会跟着深色浅色切�
 交付前用真实渲染至少看四种组合：桌面宽度（1440 左右）和窄窗口，各自的深色和浅色。
 
 判断标准可以很朴素：这一屏单独截出来发给别人，拿不拿得出手。测试全过代替不了这一步。
+
+### dsh-ui 静态检查按问题行修复再复跑，交互和宿主验收分开记录
+
+类型：好做法　宿主版本：与版本无关　最近核对：2026-12-12　条目：entries/dsh-ui-check-evidence.md
+
+**什么情况下会遇到：** 创造模式刚写完界面或修完一个问题，想知道它是否真的能用。只看模型说完成，无法判断检查跑过哪些文件、有没有点过按钮。
+
+**该怎么做：**
+
+1. 在可用时由 Agent 调用 `finder_creator_ui`，如 `{"action":"check","pluginDirectory":"reader"}`。目录相对工作区，根目录用 `.`。绑定后，记录 skeleton、feature、verify 阶段会复查该目录。未提供工具时可在已有 2.5.0 的环境运行 `npx --no-install dsh-ui check ./reader`。
+2. 看实际扫描文件数、问题总数、规则、相对文件和行号。按提示修复，保持原目录复跑。没有界面源码、环境不可用或未运行，都记为未验证。单文件提示不能当工程通过。静态报告里的 `interaction: not-tested` 表示还没有操作界面。
+3. 操作验收另记。试一次窄分屏、明暗切换、键盘和失败恢复。有已审阅可信的本地 HTML 用例和浏览器环境时，可单独运行 `npx --no-install dsh-ui audit case.json --trust`。保留失败步骤、预期和观察，修复后复跑相同断言。不自动信任外来代码。
+4. 最后用目标宿主安装实际包，打开真实入口、完成主要操作并重启核对。只报告亲自验证到的部分。
 
 ### 改样式先量真实组件的渲染结果，不要对着设计稿或截图猜
 

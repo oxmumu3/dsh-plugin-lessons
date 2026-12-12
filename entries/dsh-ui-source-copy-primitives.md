@@ -1,35 +1,30 @@
 ---
-标题: 做带界面的插件时，优先从 dsh-ui 按需拷贝带插件前缀的原语和令牌映射，少从零手写样式
+标题: 写界面先查槽位，按需接入 dsh-ui 2.5.0 的原语、两份样式和插件前缀
 类型: 好做法
 分类: 界面与体验
 状态: 有效
-宿主版本: 0.2.3-alpha.2
-最近核对: 2026-12-10
-来源: 「顺带私教」0.2.5 与「AI 分身工作台」0.6.7 真机迁移验证
+宿主版本: 与版本无关
+最近核对: 2026-12-12
+来源: dsh-ui 2.5.0 的公开 npm 包和槽位模板
 ---
 
 ## 什么情况下会遇到
 
-准备给 DSH 插件写主面板、右侧栏检查器、settings 设置行或对话尾部动作卡片，不想踩私有宿主包崩溃、深色模式发白、右侧分屏被 `@media` 挤坏以及圆角变形等坑。
+在创造模式里新做或修改带界面的 DSH 插件，想沿用宿主主题和字号。只有后台工具的插件用不到这一步。
 
 ## 该怎么做
 
-1. 进创造模式前贴这句让模型先看速查规范：先读 `https://raw.githubusercontent.com/oxmumu3/dsh-ui/main/QUICK-UI.md`（约 8 KB），只使用里面映射好的 `--dsw-alias-*` 令牌与宿主共享 `React`，不打包第二份框架。
-2. 自己动手开发或用 CLI 时，只把需要的原语源码和令牌映射表拷进自己的插件目录，并改写成自己插件的类名前缀，保持零外部运行时依赖：
+先用当前宿主的 inspect 核对真实槽位和注册方式。主面板 main 看独立滚动，右栏 sidebar.right.pane.tab 核对分派和 300–480px，行动卡 actionCards 核对授权与回执，设置区 settings.section 核对保存失败和重开读回。遇到其他槽位，按宿主契约选原语。
 
-```bash
-npx github:oxmumu3/dsh-ui init --prefix myp --flavor react
-npx github:oxmumu3/dsh-ui add panel-shell topbar button list-row dialog --prefix myp
-npx github:oxmumu3/dsh-ui check ./my-plugin
-```
-
-3. 打包前跑一遍 `dsh-ui check`，核对没有私包 `require`、没有规则内裸写色值、没有窗口 `@media` 宽查询、且圆形控件带 `corner-shape: round;`。
+- 创造会话中如果能看到 `finder_creator_ui`，已有 DSH 清单的新界面可由 Agent 调用 `{"action":"prepare","pluginDirectory":"reader","slot":"sidebar.right.pane.tab","components":["list-row","button"]}`。把 reader 换成实际工作区相对目录。已有界面先用 check，遇到不同内容保留本地修改。
+- 没有这个工具时，可在已授权且本地已有 2.5.0 的开发环境用 `npx --no-install dsh-ui add list-row button --dir ./reader --prefix reader --flavor react --dry-run` 预览，核对变更后去掉末尾的 `--dry-run`。纯 DOM 用 dom。缺少依赖或权限时说明缺项。
+- 按 `src-ui/index.js` 实际导出调用工厂。在 `window.__ModuleLoader__.load` 工厂内用 `require("react")` 取得共享 React，传给 React 工厂。DOM 工厂直接收参数。把前缀对应的 tokens 和 ui 两份 CSS 都接入构建，挂同前缀的 root 类，保留 MIT 许可。不要打入第二份 React 或导入私有宿主 UI 包。
 
 ## 证据
 
-- 公开仓库：`oxmumu3/dsh-ui` v1.0.0（MIT）提供了覆盖 20 个工作台与 AI 原语的双端（Host React `require('react')` 与零依赖 DOM）拷贝源码、4 套 DSH 槽位模板以及与宿主 `design-platform.css` 对齐的 `--dsw-alias-*` 映射表。
-- 本人实测：2026-12-10 按其中检查清单整改 `@oxmumu3/dsh-incidental-learn` 0.2.5（10 项清零，16 项单测通过）与 `@oxmumu3/dsh-agent-twin` 0.6.7（补齐 `body[data-ds-dark-theme]`、清除裸色、`@container` 分屏与圆角保护，30 项清零，18 项单测通过）。
+- 公开仓库：[dsh-ui v2.5.0 的源码生成逻辑](https://github.com/oxmumu3/dsh-ui/blob/v2.5.0/bin/source.mjs) 与 [组件、模板和依赖清单](https://github.com/oxmumu3/dsh-ui/blob/v2.5.0/registry.json)。
+- 本人实测：2026-12-12 用公开 2.5.0 逐一对照四种槽位的 React 和 DOM 生成结果，八组共 64 个文件与相同参数下的 CLI 结果一致。
 
 ## 备注
 
-配合 `no-host-ui-packages.md` 与 `theme-tokens-only.md` 一起看，定位边界：本库只提供可拷贝进插件源码的原生原语和自检脚手架，不作为需要外网加载的运行期依赖。
+生成文件后还要把入口和样式接进插件。自检见 [dsh-ui-check-evidence.md](dsh-ui-check-evidence.md)。

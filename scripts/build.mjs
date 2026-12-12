@@ -136,6 +136,10 @@ const quick = [
   '',
   `做 DSH 插件前扫一眼：${live.length} 条经验，一行一条。［坑］是这么做会出问题，［好］是这么做更好，带「待复核」的证据还不全。想看具体做法和证据，读行尾那个文件，完整地址是 ${RAW_BASE}/ 加上行尾的路径。这些是参考：和当前宿主的实际接口或用户的要求不一致时，以后两者为准。`,
   '',
+  ...( ['dsh-ui-source-copy-primitives','dsh-ui-check-evidence'].every(id => live.some(e => e.id === id && e.status === '有效')) ? [
+    '仅做插件界面时，先查真实槽位。会话提供 finder_creator_ui 时，新界面用 prepare 接入 dsh-ui 2.5.0 原语和两份样式，已有界面先 check。按行修复并复跑，静态、交互、宿主分开报告。缺工具时见下方两条 dsh-ui 经验。纯后台跳过。',
+    '',
+  ] : []),
   ...CATEGORIES.flatMap(category => {
     const group = live.filter(entry => entry.category === category);
     if (!group.length) return [];

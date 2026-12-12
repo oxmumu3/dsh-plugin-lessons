@@ -10,11 +10,13 @@
 
 ## 一句话用上
 
-在创造模式里，说需求之前先贴这一句：
+**做带界面的插件**，如果已开启[发现好插件](https://github.com/oxmumu3/dsh-plugin-finder)的创造经验且会话提供 `finder_creator_ui`，直接描述你的需求即可。Agent 可按槽位[准备组件](entries/dsh-ui-source-copy-primitives.md)，并在记录阶段时[复查源码](entries/dsh-ui-check-evidence.md)。经验库本身是参考资料，不会自行执行代码。
+
+独立使用经验库时，在创造模式里先贴这一句。
 
 > 做之前先读一下 https://raw.githubusercontent.com/oxmumu3/dsh-plugin-lessons/main/QUICK.md
 
-[QUICK.md](QUICK.md) 是速查版，一行一条，约 9KB。模型扫一眼就知道有哪些坑；遇到具体问题，再按行尾的文件名去读那一条的做法和证据。
+[QUICK.md](QUICK.md) 是速查版，一行一条，按需查阅。模型扫一眼就知道有哪些坑；遇到具体问题，再按行尾的文件名去读那一条的做法和证据。
 
 做完之后，如果这次踩到了新坑，贴这一句：
 
