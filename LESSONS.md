@@ -783,18 +783,19 @@ iframe 里的文档拿不到宿主的主题变量，不会跟着深色浅色切�
 - 把底座声明成可选的 peer（不是 dependency，否则会有两份实例），服务名写进 `inject`。底座没装时自己照常工作，装了才接上。
 - 用新能力之前先判断：`if (!ctx.底座服务.features.includes('某功能')) return;`
 
-### 写清楚支持哪些宿主版本：engines.dsh 和 @deepseek-ai/dsh-* 的 peer 范围，宿主启动时都会查
+### 写清楚支持哪些宿主版本：engines.dsh 存在时宿主仅查它（<0.3.0 会在正式版失效，需写 <0.4.0-0），peer 还要过 npm ci 元组匹配
 
-类型：踩过的坑　宿主版本：0.2.2-rc.1　最近核对：2026-11-10　条目：entries/declare-supported-host-versions.md
+类型：踩过的坑　宿主版本：0.3.0-rc.2　最近核对：2026-12-14　条目：entries/declare-supported-host-versions.md
 
 **什么情况下会遇到：** 插件在自己机器上好好的，换一个宿主版本就「消失」了：没有报错弹窗，列表里像是没装。或者反过来，范围写得太死，宿主一升级插件就不加载。
 
 **该怎么做：**
 
 - 在 `package.json` 的 `engines.dsh` 里写明支持的宿主版本范围，README 里写一句在哪些版本上实际测过。
-- `peerDependencies` 里的 `@deepseek-ai/dsh` 和 `@deepseek-ai/dsh-*` 也是宿主会查的对象。范围不满足时，这个插件所在的那一行会被整个禁用。
-- 宿主现在还是预发布版本号（比如 `0.2.2-rc.1`），范围要带上预发布号，例如 `^0.2.2-rc.1` 或 `>=0.2.1-rc.5 <0.3.0`。不要精确钉死一个版本，也不要写 `^0.2.0` 这种不带预发布号的。
-- 记住 `0.x` 上的 `^` 不跨小版本：`^0.1.7-rc.1` 管不到 `0.2.0-rc.2`。宿主跨小版本时，插件要跟着发一版。
+- 从 `0.3.0-rc.2` 起（`dsh-app-boot/src/plugin-compatibility.ts`）：当 `engines.dsh` 存在时，宿主**只检查 `engines.dsh`**（使用 `semver.satisfies(runtime, range, { includePrerelease: true })`）；仅当 `engines.dsh` 缺失时才回退检查 `@deepseek-ai/dsh*` 的 `peerDependencies`。但注意 `npm ci` 仍会校验 `peerDependencies`，范围不满足时在桌面宿主里该插件行会被禁用。
+- **警惕 `<0.3.0` 与 `<0.4.0` 预发布陷阱**：在 `includePrerelease: true` 下，`0.3.0-rc.2 < 0.3.0` 返回 `true`，因此写 `<0.3.0` 会在 `0.3.0-rc.2` 暂时通过、但在 `0.3.0` 正式版发布当天立刻失效；区间上限应写 `<0.4.0-0`（或按每个 RC 更新显式 `||` 矩阵）。
+- **警惕 `npm ci` 的预发布元组严格匹配规则**：与宿主（`includePrerelease: true`）不同，`npm` 自身校验 `peerDependencies` 时**不开启** `includePrerelease`！因此 `>=0.2.1-rc.2 <0.4.0-0` 面对锁在 `0.2.2-rc.5` 的 `package-lock.json` 会直接 `ERESOLVE` 报错。若 `peerDependencies` 需在 `npm ci` 下匹配多代预发布版本，必须按 `[major, minor, patch]` 元组拆段：`>=0.2.1-rc.2 <0.2.2-0 || >=0.2.2-alpha.0 <0.2.3-0 || >=0.2.3-alpha.0 <0.3.0-0 || >=0.3.0-alpha.0 <0.4.0-0`。
+- `0.3.0` SDK 迁移注意点：① `SessionProjectionRegistry` 新增 `static inject = ['sessionData']`（无头单测需先挂载 `PersistedSessionDataService`）；② `cordis_inspect_list` / `cordis_inspect_query` 已合并为 `cordis_inspect`；③ `SystemPrompt` 的 `.volatile()` 配置字段通过 `ctx.plugin(SystemPrompt, ...)` 挂载时由 Cordis 自动包装，切勿传 `{ get: () => '' }`（仅直接 `new SystemPrompt(ctx, rawConfig)` 时才传 `.get` 对象）。
 - 插件突然不加载了，先去看宿主启动日志里有没有版本不满足的那一行。
 
 ### 外部构建好安装包后走隔离宿主验证和官方安装入口，不要直接手改运行中的日常配置目录

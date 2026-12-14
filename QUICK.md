@@ -75,7 +75,7 @@
 ## 发版与兼容
 
 - ［好］做给别的插件用的底座：服务里带上版本号和功能名列表，使用方按功能名判断（entries/base-plugin-service-with-features.md）
-- ［坑］写清楚支持哪些宿主版本：engines.dsh 和 @deepseek-ai/dsh-* 的 peer 范围，宿主启动时都会查（entries/declare-supported-host-versions.md）
+- ［坑］写清楚支持哪些宿主版本：engines.dsh 存在时宿主仅查它（<0.3.0 会在正式版失效，需写 <0.4.0-0），peer 还要过 npm ci 元组匹配（entries/declare-supported-host-versions.md）
 - ［坑］外部构建好安装包后走隔离宿主验证和官方安装入口，不要直接手改运行中的日常配置目录（entries/do-not-edit-live-profile-from-outside.md）
 - ［坑］插件可能被别的合集一起带上时，防一手重复挂载（entries/guard-against-double-mount.md）
 - ［坑］@deepseek-ai/* 的包不要放进 dependencies，它们由宿主提供（entries/no-framework-packages-in-dependencies.md）
